@@ -3,25 +3,15 @@
 # =============================================================================
 # CONFIGURACIÓN DE BASE DE DATOS MySQL
 # =============================================================================
-# Configuración para MySQL (AlwaysData)
-DB_HOST=mysql-funkotest.alwaysdata.net
-DB_PORT=3306
-DB_NAME=funkotest_fiscalizar
-DB_USER=funkotest
-DB_PASSWORD=rootJonas
+
 
 # =============================================================================
 # CONFIGURACIÓN DE LA APLICACIÓN
 # =============================================================================
-NODE_ENV=development
-PORT=3000
+
 
 # =============================================================================
 # SEGURIDAD
-# =============================================================================
-# Session Configuration
-SESSION_SECRET=6853ad0a2dd3630e4ba775a61ab97b7cd64d536d3365314aac5642b683fb2b68
-SESSION_NAME=fiscalizacion_session
 
 # JWT Configuration (opcional, si se usa JWT)
 JWT_SECRET=tu_jwt_secret_muy_seguro_2024
