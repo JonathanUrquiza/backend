@@ -119,7 +119,10 @@ app.post('/upload', requireAuth, upload.array('files', 10), async (req, res) => 
 
         let slackNotification;
         try {
-            slackNotification = await notifySlackOfUpload();
+            slackNotification = await notifySlackOfUpload({
+                user: usuario || 'Anónimo',
+                count: files.length
+            });
         } catch (notificationError) {
             console.error('Error notificando la carga a Slack:', notificationError.message);
             slackNotification = {

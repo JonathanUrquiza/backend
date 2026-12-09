@@ -1,6 +1,6 @@
 const SLACK_MESSAGE_URL = 'https://slack.com/api/chat.postMessage';
 
-const notifySlackOfUpload = async () => {
+const notifySlackOfUpload = async ({ user, count }) => {
     const token = process.env.SLACK_BOT_TOKEN;
     const channel = process.env.SLACK_CHANNEL_ID;
 
@@ -25,7 +25,8 @@ const notifySlackOfUpload = async () => {
             },
             body: JSON.stringify({
                 channel,
-                text: 'Se recibió una nueva carga de imágenes en el sistema de fiscalización. No se adjuntaron archivos.',
+                text: `El usuario ${user} ha cargado la cantidad de imágenes ${count}.`,
+                mrkdwn: false,
                 unfurl_links: false,
                 unfurl_media: false
             }),
