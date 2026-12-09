@@ -1,5 +1,5 @@
 // Controlador de autenticación para administradores
-const { Administrador, Fiscal } = require('../model/index');
+const { Administrador, Fiscal, Institucion } = require('../model/index');
 const bcrypt = require('bcrypt');
 const XLSX = require('xlsx');
 const multer = require('multer');
@@ -369,6 +369,180 @@ const processCreateAdmin = async (req, res) => {
                 year: new Date().getFullYear()
             },
             error: 'No se pudo crear el administrador'
+        });
+    }
+};
+
+const renderInstitutionManagement = async (req, res, options = {}) => {
+    const institutions = await Institucion.findAll({
+        attributes: [
+            'id', 'nombre', 'direccion', 'zona', 'tipo', 'telefono', 'email',
+            'activa', 'capacidad_votantes', 'latitud', 'longitud', 'observaciones',
+            'fecha_creacion'
+        ],
+        order: [['nombre', 'ASC']]
+    });
+
+    return res.status(options.status || 200).render('admin/instituciones', {
+        view: {
+            title: 'Instituciones - Sistema de Fiscalización',
+            description: 'Gestión de instituciones electorales',
+            keywords: 'instituciones, zonas, fiscalización',
+            author: 'Sistema Monolito',
+            year: new Date().getFullYear()
+        },
+        admin: {
+            nombre: req.session.adminNombre,
+            rol: req.session.adminRol
+        },
+        institutions,
+        error: options.error || null,
+        success: options.success || null,
+        formData: options.formData || { zona: '1', tipo: 'centro_votacion' }
+    });
+};
+
+const showInstitutionManagement = async (req, res) => {
+    try {
+        return await renderInstitutionManagement(req, res, {
+            success: req.query.created === '1' ? 'Institución creada correctamente.' : null
+        });
+    } catch (error) {
+        console.error('Error cargando instituciones:', error);
+        return res.status(500).render('error', {
+            view: {
+                title: 'Error - Sistema',
+                description: 'Error interno',
+                keywords: 'error',
+                author: 'Sistema Monolito',
+                year: new Date().getFullYear()
+            },
+            error: 'No se pudo cargar la lista de instituciones'
+        });
+    }
+};
+
+const processCreateInstitution = async (req, res) => {
+    const readString = (value) => typeof value === 'string' ? value.trim() : '';
+    const nombre = readString(req.body.nombre);
+    const direccion = readString(req.body.direccion);
+    const zonaValue = readString(req.body.zona);
+    const zona = Number(zonaValue);
+    const tipo = readString(req.body.tipo);
+    const telefono = readString(req.body.telefono);
+    const email = readString(req.body.email).toLowerCase();
+    const capacidadValue = readString(req.body.capacidad_votantes);
+    const capacidadVotantes = capacidadValue === '' ? null : Number(capacidadValue);
+    const latitudValue = readString(req.body.latitud);
+    const longitudValue = readString(req.body.longitud);
+    const latitud = latitudValue === '' ? null : Number(latitudValue);
+    const longitud = longitudValue === '' ? null : Number(longitudValue);
+    const observaciones = readString(req.body.observaciones);
+    const formData = {
+        nombre,
+        direccion,
+        zona: zonaValue,
+        tipo,
+        telefono,
+        email,
+        capacidad_votantes: capacidadValue,
+        latitud: latitudValue,
+        longitud: longitudValue,
+        observaciones
+    };
+    const tiposPermitidos = ['escuela', 'colegio', 'instituto', 'universidad', 'centro_votacion', 'otro'];
+
+    let validationError = null;
+    if (nombre.length < 2 || nombre.length > 200) {
+        validationError = 'El nombre debe tener entre 2 y 200 caracteres.';
+    } else if (!direccion) {
+        validationError = 'La dirección es obligatoria.';
+    } else if (!Number.isInteger(zona) || zona < 1 || zona > 15) {
+        validationError = 'Seleccioná una zona entre 1 y 15.';
+    } else if (!tiposPermitidos.includes(tipo)) {
+        validationError = 'El tipo de institución seleccionado no es válido.';
+    } else if (telefono && !/^[\d\-+()\s]+$/.test(telefono)) {
+        validationError = 'El teléfono contiene caracteres no permitidos.';
+    } else if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        validationError = 'Ingresá un email válido.';
+    } else if (capacidadVotantes !== null && (!Number.isInteger(capacidadVotantes) || capacidadVotantes < 0)) {
+        validationError = 'La capacidad debe ser un entero mayor o igual a cero.';
+    } else if ((latitud === null) !== (longitud === null)) {
+        validationError = 'Ingresá latitud y longitud juntas, o dejá ambas vacías.';
+    } else if (
+        latitud !== null &&
+        (!Number.isFinite(latitud) || latitud < -90 || latitud > 90 ||
+            !Number.isFinite(longitud) || longitud < -180 || longitud > 180)
+    ) {
+        validationError = 'Las coordenadas deben estar dentro de los rangos geográficos válidos.';
+    }
+
+    const renderError = async (status, message) => {
+        try {
+            return await renderInstitutionManagement(req, res, {
+                status,
+                error: message,
+                formData
+            });
+        } catch (error) {
+            console.error('Error mostrando formulario de institución:', error);
+            return res.status(500).render('error', {
+                view: {
+                    title: 'Error - Sistema',
+                    description: 'Error interno',
+                    keywords: 'error',
+                    author: 'Sistema Monolito',
+                    year: new Date().getFullYear()
+                },
+                error: 'No se pudo procesar la solicitud'
+            });
+        }
+    };
+
+    if (validationError) {
+        return renderError(400, validationError);
+    }
+
+    try {
+        const existingInstitution = await Institucion.findOne({ where: { nombre } });
+        if (existingInstitution) {
+            return renderError(409, 'Ya existe una institución con ese nombre.');
+        }
+
+        await Institucion.create({
+            nombre,
+            direccion,
+            zona,
+            tipo,
+            telefono: telefono || null,
+            email: email || null,
+            capacidad_votantes: capacidadVotantes,
+            latitud,
+            longitud,
+            observaciones: observaciones || null,
+            activa: true
+        });
+
+        return res.redirect('/admin/instituciones?created=1');
+    } catch (error) {
+        if (error.name === 'SequelizeUniqueConstraintError') {
+            return renderError(409, 'Ya existe una institución con ese nombre.');
+        }
+
+        if (error.name === 'SequelizeValidationError') {
+            return renderError(400, error.errors.map((issue) => issue.message).join(' '));
+        }
+
+        console.error('Error creando institución:', error);
+        return res.status(500).render('error', {
+            view: {
+                title: 'Error - Sistema',
+                description: 'Error interno',
+                keywords: 'error',
+                author: 'Sistema Monolito',
+                year: new Date().getFullYear()
+            },
+            error: 'No se pudo crear la institución'
         });
     }
 };
@@ -807,6 +981,8 @@ module.exports = {
     requireAdminRole,
     showAdminManagement,
     processCreateAdmin,
+    showInstitutionManagement,
+    processCreateInstitution,
     showCreateFiscal,
     showCreateFiscalGeneral,
     showCreateFiscalZona,

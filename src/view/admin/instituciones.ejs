@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= view.title %></title>
+    <style>
+        :root { color-scheme: light; font-family: Arial, sans-serif; color: #1f2937; background: #f3f4f6; }
+        body { margin: 0; }
+        header { display: flex; justify-content: space-between; align-items: center; padding: 16px 5%; color: white; background: #1f3a5f; }
+        header a { color: white; text-decoration: none; }
+        main { max-width: 1200px; margin: 28px auto; padding: 0 20px; }
+        h1, h2 { margin-top: 0; }
+        .layout { display: grid; grid-template-columns: minmax(300px, 0.8fr) minmax(0, 1.4fr); gap: 20px; align-items: start; }
+        .panel { padding: 22px; background: white; border-radius: 10px; box-shadow: 0 2px 10px #00000012; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .field { display: flex; flex-direction: column; gap: 6px; }
+        .field.full { grid-column: 1 / -1; }
+        label { font-size: 14px; font-weight: 600; }
+        input, select, textarea { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 5px; font: inherit; }
+        textarea { min-height: 78px; resize: vertical; }
+        button { margin-top: 16px; padding: 11px 16px; color: white; background: #1769aa; border: 0; border-radius: 5px; font: inherit; cursor: pointer; }
+        button:hover { background: #12558a; }
+        .notice { margin-bottom: 18px; padding: 12px 14px; border-radius: 5px; }
+        .error { color: #842029; background: #f8d7da; }
+        .success { color: #0f5132; background: #d1e7dd; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 10px 8px; border-bottom: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
+        th { white-space: nowrap; background: #f8fafc; }
+        .muted { color: #64748b; font-size: 13px; }
+        @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+        @media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } .field.full { grid-column: auto; } }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="/admin/dashboard">← Panel administrativo</a>
+        <span><%= admin.nombre %> · <%= admin.rol %></span>
+    </header>
+    <main>
+        <h1>Gestión de instituciones</h1>
+        <p class="muted">Creá instituciones electorales y revisá las que ya están registradas.</p>
+
+        <% if (error) { %><div class="notice error" role="alert"><%= error %></div><% } %>
+        <% if (success) { %><div class="notice success" role="status"><%= success %></div><% } %>
+
+        <div class="layout">
+            <section class="panel">
+                <h2>Nueva institución</h2>
+                <form method="POST" action="/admin/instituciones">
+                    <div class="form-grid">
+                        <div class="field full">
+                            <label for="nombre">Nombre *</label>
+                            <input id="nombre" name="nombre" type="text" minlength="2" maxlength="200" required value="<%= formData.nombre || '' %>">
+                        </div>
+                        <div class="field full">
+                            <label for="direccion">Dirección *</label>
+                            <input id="direccion" name="direccion" type="text" required value="<%= formData.direccion || '' %>">
+                        </div>
+                        <div class="field">
+                            <label for="zona">Zona *</label>
+                            <select id="zona" name="zona" required>
+                                <% for (let zona = 1; zona <= 15; zona++) { %>
+                                    <option value="<%= zona %>" <%= String(formData.zona) === String(zona) ? 'selected' : '' %>>Zona <%= zona %></option>
+                                <% } %>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="tipo">Tipo *</label>
+                            <select id="tipo" name="tipo" required>
+                                <% const tipos = [['centro_votacion', 'Centro de votación'], ['escuela', 'Escuela'], ['colegio', 'Colegio'], ['instituto', 'Instituto'], ['universidad', 'Universidad'], ['otro', 'Otro']]; %>
+                                <% tipos.forEach(([value, label]) => { %>
+                                    <option value="<%= value %>" <%= formData.tipo === value ? 'selected' : '' %>><%= label %></option>
+                                <% }); %>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="telefono">Teléfono</label>
+                            <input id="telefono" name="telefono" type="tel" value="<%= formData.telefono || '' %>">
+                        </div>
+                        <div class="field">
+                            <label for="email">Email</label>
+                            <input id="email" name="email" type="email" value="<%= formData.email || '' %>">
+                        </div>
+                        <div class="field">
+                            <label for="capacidad_votantes">Capacidad de votantes</label>
+                            <input id="capacidad_votantes" name="capacidad_votantes" type="number" min="0" step="1" value="<%= formData.capacidad_votantes || '' %>">
+                        </div>
+                        <div class="field">
+                            <label for="latitud">Latitud</label>
+                            <input id="latitud" name="latitud" type="number" min="-90" max="90" step="any" value="<%= formData.latitud || '' %>">
+                        </div>
+                        <div class="field">
+                            <label for="longitud">Longitud</label>
+                            <input id="longitud" name="longitud" type="number" min="-180" max="180" step="any" value="<%= formData.longitud || '' %>">
+                        </div>
+                        <div class="field full">
+                            <label for="observaciones">Observaciones</label>
+                            <textarea id="observaciones" name="observaciones"><%= formData.observaciones || '' %></textarea>
+                        </div>
+                    </div>
+                    <button type="submit">Crear institución</button>
+                </form>
+            </section>
+
+            <section class="panel">
+                <h2>Instituciones registradas (<%= institutions.length %>)</h2>
+                <% if (institutions.length === 0) { %>
+                    <p class="muted">Todavía no hay instituciones registradas.</p>
+                <% } else { %>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr><th>Nombre</th><th>Zona</th><th>Tipo</th><th>Dirección</th><th>Contacto</th></tr>
+                            </thead>
+                            <tbody>
+                                <% institutions.forEach((institution) => { %>
+                                    <tr>
+                                        <td><strong><%= institution.nombre %></strong><br><span class="muted"><%= institution.activa ? 'Activa' : 'Inactiva' %></span></td>
+                                        <td><%= institution.zona %></td>
+                                        <td><%= institution.tipo.replace('_', ' ') %></td>
+                                        <td><%= institution.direccion %></td>
+                                        <td><%= institution.telefono || institution.email || '—' %></td>
+                                    </tr>
+                                <% }); %>
+                            </tbody>
+                        </table>
+                    </div>
+                <% } %>
+            </section>
+        </div>
+    </main>
+</body>
+</html>
