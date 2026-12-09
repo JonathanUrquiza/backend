@@ -23,8 +23,8 @@
                 📞 Contacto
             </a>
             
-            <% if (typeof session !== 'undefined' && session && session.fiscalId) { %>
-                <!-- Enlaces para fiscales autenticados -->
+            <% if (typeof session !== 'undefined' && session && (session.fiscalId || session.fiscalGeneralId || session.fiscalZonaId || session.adminId)) { %>
+                <!-- Enlaces para usuarios autenticados -->
                 <a href="/upload" class="nav-link <%= currentPage === 'upload' ? 'active' : '' %>">
                     📤 Cargar Imágenes
                 </a>
@@ -39,10 +39,10 @@
                 <div class="nav-separator"></div>
                 
                 <!-- Opciones de fiscal autenticado -->
-                <a href="/fiscal/dashboard" class="nav-link auth-link fiscal-dashboard-btn <%= currentPage === 'fiscal-dashboard' ? 'active' : '' %>">
+                <a href="<%= session.adminId ? '/admin/dashboard' : session.fiscalGeneralId ? '/fiscal-general/dashboard' : session.fiscalZonaId ? '/fiscal-zona/dashboard' : '/fiscal/dashboard' %>" class="nav-link auth-link fiscal-dashboard-btn <%= currentPage === 'fiscal-dashboard' ? 'active' : '' %>">
                     🏠 Mi Dashboard
                 </a>
-                <a href="/logout" class="nav-link auth-link logout-btn">
+                <a href="<%= session.adminId ? '/admin/logout' : session.fiscalGeneralId ? '/fiscal-general/logout' : session.fiscalZonaId ? '/fiscal-zona/logout' : '/logout' %>" class="nav-link auth-link logout-btn">
                     🚪 Cerrar Sesión
                 </a>
             <% } else { %>

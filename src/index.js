@@ -5,6 +5,7 @@ const path = require("path");
 const fs = require("fs");
 const { testConnection } = require("./config/database");
 const upload = require("./middlewares/upload");
+const { notifySlackOfUpload } = require("./services/slackNotificationService");
 // Las variables de entorno se cargan con --env-file en el comando de inicio
 
 const port = process.env.PORT || 3000;
@@ -45,11 +46,11 @@ const fiscalRouter = require("./routes/fiscalRouter");
 
 // Middleware de autenticación simple
 const requireAuth = (req, res, next) => {
-    if (req.session.fiscalId) {
-        next();
-    } else {
-        res.redirect('/login');
+    const session = req.session;
+    if (session && (session.fiscalId || session.fiscalGeneralId || session.fiscalZonaId || session.adminId)) {
+        return next();
     }
+    return res.redirect('/login');
 };
 
 // Rutas básicas
@@ -101,8 +102,8 @@ app.get('/upload', requireAuth, (req, res) => {
     });
 });
 
-// Ruta POST para procesar la carga de imágenes - SOLO FISCALES AUTENTICADOS
-app.post('/upload', requireAuth, upload.array('files', 10), (req, res) => {
+// Ruta POST para procesar la carga de imágenes - usuarios autenticados
+app.post('/upload', requireAuth, upload.array('files', 10), async (req, res) => {
     try {
         const { zona, usuario } = req.body;
         const files = req.files;
@@ -115,6 +116,17 @@ app.post('/upload', requireAuth, upload.array('files', 10), (req, res) => {
         }
 
         console.log(`📁 Subidas ${files.length} imágenes a ${zona} por ${usuario || 'Anónimo'}`);
+
+        let slackNotification;
+        try {
+            slackNotification = await notifySlackOfUpload();
+        } catch (notificationError) {
+            console.error('Error notificando la carga a Slack:', notificationError.message);
+            slackNotification = {
+                configured: Boolean(process.env.SLACK_BOT_TOKEN || process.env.SLACK_CHANNEL_ID),
+                sent: false
+            };
+        }
         
         res.json({
             success: true,
@@ -122,6 +134,7 @@ app.post('/upload', requireAuth, upload.array('files', 10), (req, res) => {
             count: files.length,
             zona: zona,
             usuario: usuario || 'Anónimo',
+            slackNotification,
             files: files.map(file => ({
                 filename: file.filename,
                 originalname: file.originalname,

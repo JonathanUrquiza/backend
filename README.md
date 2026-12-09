@@ -99,6 +99,10 @@ Un superadmin también puede crear cuentas desde `/admin/administradores`; la pa
 
 Los usuarios con rol `admin` o `super_admin` pueden crear y editar instituciones desde `/admin/instituciones`. El formulario admite dirección, zona (1–15), tipo, contacto, capacidad, coordenadas, observaciones y estado; el nombre debe ser único.
 
+### Avisos de carga en Slack
+
+El backend puede publicar un aviso sin adjuntar imágenes. Configura `SLACK_BOT_TOKEN` y `SLACK_CHANNEL_ID` en las variables de entorno y agrega el bot al canal. El bot necesita el scope `chat:write`. Si la integración falla, la carga de imágenes se conserva y la respuesta indica que no se pudo enviar el aviso.
+
 ## 🎯 Uso
 
 ### Desarrollo

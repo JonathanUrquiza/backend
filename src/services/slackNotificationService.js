@@ -1,0 +1,46 @@
+const SLACK_MESSAGE_URL = 'https://slack.com/api/chat.postMessage';
+
+const notifySlackOfUpload = async () => {
+    const token = process.env.SLACK_BOT_TOKEN;
+    const channel = process.env.SLACK_CHANNEL_ID;
+
+    if (!token && !channel) {
+        return { configured: false, sent: false };
+    }
+
+    if (!token || !channel) {
+        throw new Error('SLACK_BOT_TOKEN y SLACK_CHANNEL_ID deben configurarse juntos');
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    let response;
+
+    try {
+        response = await fetch(SLACK_MESSAGE_URL, {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${token}`,
+                'Content-Type': 'application/json; charset=utf-8'
+            },
+            body: JSON.stringify({
+                channel,
+                text: 'Se recibió una nueva carga de imágenes en el sistema de fiscalización. No se adjuntaron archivos.',
+                unfurl_links: false,
+                unfurl_media: false
+            }),
+            signal: controller.signal
+        });
+    } finally {
+        clearTimeout(timeout);
+    }
+
+    const result = await response.json();
+    if (!response.ok || !result.ok) {
+        throw new Error(`Slack rechazó la notificación: ${result.error || response.statusText}`);
+    }
+
+    return { configured: true, sent: true };
+};
+
+module.exports = { notifySlackOfUpload };

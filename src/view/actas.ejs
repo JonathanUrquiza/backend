@@ -363,9 +363,14 @@
                 if (result.success) {
                     const zonaText = zona.replace('zona_', 'Zona ');
                     const usuarioText = usuario ? ` por ${usuario}` : '';
+                    const slackNotice = result.slackNotification?.sent
+                        ? ' Aviso enviado a Slack.'
+                        : result.slackNotification?.configured
+                            ? ' La carga se completó, pero no se pudo enviar el aviso a Slack.'
+                            : ' Slack no está configurado; no se envió aviso.';
                     
                     showResult(
-                        `¡Éxito! ${result.count} ${result.count === 1 ? 'imagen subida' : 'imágenes subidas'} a ${zonaText}${usuarioText}. ¡Puedes cargar más imágenes!`, 
+                        `¡Éxito! ${result.count} ${result.count === 1 ? 'imagen subida' : 'imágenes subidas'} a ${zonaText}${usuarioText}.${slackNotice} ¡Puedes cargar más imágenes!`,
                         'success'
                     );
                     
@@ -377,7 +382,7 @@
                     // Agregar enlace para ver la galería
                     setTimeout(() => {
                         showResult(
-                            `¡Éxito! ${result.count} ${result.count === 1 ? 'imagen subida' : 'imágenes subidas'} a ${zonaText}${usuarioText}. <a href="/actas/" style="color: #007bff; text-decoration: underline;">Ver galería</a> o continúa cargando más imágenes.`, 
+                            `¡Éxito! ${result.count} ${result.count === 1 ? 'imagen subida' : 'imágenes subidas'} a ${zonaText}${usuarioText}.${slackNotice} <a href="/actas/" style="color: #007bff; text-decoration: underline;">Ver galería</a> o continúa cargando más imágenes.`,
                             'success'
                         );
                     }, 2000);
