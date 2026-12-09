@@ -18,5 +18,5 @@ DATABASE_PATH=./elecciones.db
 # =============================================================================
 # SEGURIDAD
 
-# JWT Configuration (opcional, si se usa JWT)
-JWT_SECRET=tu_jwt_secret_muy_seguro_2024
+# Secreto aleatorio largo para firmar las sesiones de express-session
+# SESSION_SECRET=

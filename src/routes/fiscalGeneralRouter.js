@@ -1,8 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const { 
-    showFiscalGeneralLogin, 
-    processFiscalGeneralLogin, 
     showFiscalGeneralDashboard,
     fiscalGeneralLogout,
     requireFiscalGeneralAuth
@@ -85,8 +83,8 @@ const showFiscalManagementForGeneral = async (req, res) => {
 };
 
 // Rutas públicas (sin autenticación)
-router.get('/login', showFiscalGeneralLogin);
-router.post('/login', processFiscalGeneralLogin);
+router.get('/login', (req, res) => res.redirect('/login'));
+router.post('/login', (req, res) => res.redirect('/login'));
 
 // Rutas protegidas (requieren autenticación de fiscal general)
 router.get('/dashboard', requireFiscalGeneralAuth, showFiscalGeneralDashboard);

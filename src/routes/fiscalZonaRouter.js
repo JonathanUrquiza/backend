@@ -1,8 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const { 
-    showFiscalZonaLogin, 
-    processFiscalZonaLogin, 
     showFiscalZonaDashboard,
     fiscalZonaLogout,
     requireFiscalZonaAuth
@@ -84,8 +82,8 @@ const showFiscalManagementForZona = async (req, res) => {
 };
 
 // Rutas públicas (sin autenticación)
-router.get('/login', showFiscalZonaLogin);
-router.post('/login', processFiscalZonaLogin);
+router.get('/login', (req, res) => res.redirect('/login'));
+router.post('/login', (req, res) => res.redirect('/login'));
 
 // Rutas protegidas (requieren autenticación de fiscal de zona)
 router.get('/dashboard', requireFiscalZonaAuth, showFiscalZonaDashboard);

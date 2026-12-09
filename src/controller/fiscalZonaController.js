@@ -193,7 +193,7 @@ const fiscalZonaLogout = (req, res) => {
         }
         
         console.log(`🚪 Fiscal de zona logout: ${fiscalZonaNombre || 'Desconocido'}`);
-        res.redirect('/fiscal-zona/login');
+        res.redirect('/login');
     });
 };
 
@@ -202,7 +202,7 @@ const requireFiscalZonaAuth = (req, res, next) => {
     if (req.session && req.session.fiscalZonaId) {
         return next();
     } else {
-        return res.redirect('/fiscal-zona/login');
+        return res.redirect('/login');
     }
 };
 

@@ -23,7 +23,7 @@ app.use(session({
     cookie: {
         secure: false, // false para desarrollo (http), true para producción (https)
         httpOnly: true, // Protección contra XSS
-        maxAge: 24 * 60 * 60 * 1000, // 24 horas
+        maxAge: 2 * 60 * 60 * 1000, // 2 horas
         sameSite: 'lax', // Protección CSRF pero permite navegación normal
         path: '/' // Asegurar que la cookie esté disponible en todas las rutas
     },

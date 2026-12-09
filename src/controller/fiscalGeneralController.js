@@ -204,7 +204,7 @@ const fiscalGeneralLogout = (req, res) => {
         }
         
         console.log(`🚪 Fiscal general logout: ${fiscalGeneralNombre || 'Desconocido'}`);
-        res.redirect('/fiscal-general/login');
+        res.redirect('/login');
     });
 };
 
@@ -213,7 +213,7 @@ const requireFiscalGeneralAuth = (req, res, next) => {
     if (req.session && req.session.fiscalGeneralId) {
         return next();
     } else {
-        return res.redirect('/fiscal-general/login');
+        return res.redirect('/login');
     }
 };
 
