@@ -1,6 +1,6 @@
 const SLACK_MESSAGE_URL = 'https://slack.com/api/chat.postMessage';
 
-const notifySlackOfUpload = async ({ user, count }) => {
+const sendSlackMessage = async (text) => {
     const token = process.env.SLACK_BOT_TOKEN;
     const channel = process.env.SLACK_CHANNEL_ID;
 
@@ -25,7 +25,7 @@ const notifySlackOfUpload = async ({ user, count }) => {
             },
             body: JSON.stringify({
                 channel,
-                text: `El usuario ${user} ha cargado la cantidad de imágenes ${count}.`,
+                text,
                 mrkdwn: false,
                 unfurl_links: false,
                 unfurl_media: false
@@ -44,4 +44,16 @@ const notifySlackOfUpload = async ({ user, count }) => {
     return { configured: true, sent: true };
 };
 
-module.exports = { notifySlackOfUpload };
+const notifySlackOfUpload = async ({ user, count }) => (
+    sendSlackMessage(`El usuario ${user} ha cargado la cantidad de imágenes ${count}.`)
+);
+
+const notifySlackOfAttendance = async ({ user, institution, accepted }) => {
+    const text = accepted
+        ? `✅ Presente aceptado: ${user} dio el presente en su institución asignada, ${institution}.`
+        : `🚫 Presente rechazado: ${user} intentó dar el presente, pero estaba fuera del radio permitido de su institución asignada, ${institution}.`;
+
+    return sendSlackMessage(text);
+};
+
+module.exports = { notifySlackOfUpload, notifySlackOfAttendance };

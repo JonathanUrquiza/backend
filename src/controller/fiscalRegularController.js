@@ -1,7 +1,11 @@
 // Controlador específico para fiscales regulares
-const { Fiscal, Institucion } = require('../model/index');
+const { Fiscal, Institucion, Presentismo } = require('../model/index');
 const path = require('path');
 const fs = require('fs');
+const { distanceMeters } = require('../utils/geolocation');
+const { notifySlackOfAttendance } = require('../services/slackNotificationService');
+
+const ATTENDANCE_RADIUS_METERS = 100;
 
 // Dashboard para fiscal regular
 const showFiscalDashboard = async (req, res) => {
@@ -187,16 +191,35 @@ const registerAttendance = async (req, res) => {
     try {
         const fiscalId = req.session.fiscalId;
         const { latitude, longitude, accuracy } = req.body;
+        const userLatitude = Number(latitude);
+        const userLongitude = Number(longitude);
+        const locationAccuracy = Number(accuracy);
+        const hasCoordinates = [latitude, longitude].every(value =>
+            value !== undefined && value !== null &&
+            !(typeof value === 'string' && value.trim() === '')
+        );
 
-        if (!latitude || !longitude) {
+        if (
+            !hasCoordinates ||
+            !Number.isFinite(userLatitude) || !Number.isFinite(userLongitude) ||
+            userLatitude < -90 || userLatitude > 90 ||
+            userLongitude < -180 || userLongitude > 180 ||
+            (accuracy !== undefined && (!Number.isFinite(locationAccuracy) || locationAccuracy < 0))
+        ) {
             return res.status(400).json({
                 success: false,
-                message: 'Ubicación requerida para registrar presente'
+                message: 'Se requiere una ubicación válida para registrar presente'
             });
         }
 
         const fiscal = await Fiscal.findByPk(fiscalId, {
-            attributes: ['id', 'nombre', 'institucion', 'zona']
+            attributes: ['id', 'nombre', 'institucion', 'institucion_id', 'zona'],
+            include: [{
+                model: Institucion,
+                as: 'institucionData',
+                attributes: ['id', 'nombre', 'direccion', 'latitud', 'longitud'],
+                required: false
+            }]
         });
 
         if (!fiscal) {
@@ -206,25 +229,97 @@ const registerAttendance = async (req, res) => {
             });
         }
 
-        // Aquí se podría validar la proximidad a la institución
-        // Por ahora solo registramos el presente
-        console.log(`📍 Presente registrado: ${fiscal.nombre}`);
-        console.log(`   Institución: ${fiscal.institucion}`);
-        console.log(`   Zona: ${fiscal.zona}`);
-        console.log(`   Ubicación: ${latitude}, ${longitude}`);
-        console.log(`   Precisión: ${accuracy}m`);
-        console.log(`   Fecha/Hora: ${new Date().toISOString()}`);
+        let institution = fiscal.institucionData;
+        if (!institution && fiscal.institucion && fiscal.institucion !== 'Sin Asignar') {
+            institution = await Institucion.findOne({
+                where: { nombre: fiscal.institucion },
+                attributes: ['id', 'nombre', 'direccion', 'latitud', 'longitud']
+            });
+        }
 
+        if (!institution) {
+            return res.status(400).json({
+                success: false,
+                message: 'No tienes una institución asignada'
+            });
+        }
+
+        const hasInstitutionCoordinates = [institution.latitud, institution.longitud].every(value =>
+            value !== undefined && value !== null &&
+            !(typeof value === 'string' && value.trim() === '')
+        );
+        const institutionLatitude = Number(institution.latitud);
+        const institutionLongitude = Number(institution.longitud);
+        if (
+            !hasInstitutionCoordinates ||
+            !Number.isFinite(institutionLatitude) || !Number.isFinite(institutionLongitude) ||
+            institutionLatitude < -90 || institutionLatitude > 90 ||
+            institutionLongitude < -180 || institutionLongitude > 180
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'La institución asignada no tiene coordenadas válidas configuradas'
+            });
+        }
+
+        const distance = distanceMeters(
+            userLatitude,
+            userLongitude,
+            institutionLatitude,
+            institutionLongitude
+        );
+        const accepted = distance <= ATTENDANCE_RADIUS_METERS;
+        const timestamp = new Date();
+        const presentismo = await Presentismo.create({
+            fiscal_id: fiscal.id,
+            fecha_hora: timestamp,
+            latitud: userLatitude,
+            longitud: userLongitude,
+            validado: accepted,
+            distancia_metros: distance,
+            institucion_asignada: institution.nombre,
+            direccion_institucion: institution.direccion,
+            observaciones: accepted
+                ? `Presentismo válido dentro del radio de ${ATTENDANCE_RADIUS_METERS} m`
+                : `Presentismo rechazado: fuera del radio de ${ATTENDANCE_RADIUS_METERS} m`
+        });
+
+        let slackNotification;
+        try {
+            slackNotification = await notifySlackOfAttendance({
+                user: fiscal.nombre,
+                institution: institution.nombre,
+                accepted
+            });
+        } catch (notificationError) {
+            console.error('Error notificando presentismo a Slack:', notificationError.message);
+            slackNotification = {
+                configured: Boolean(process.env.SLACK_BOT_TOKEN || process.env.SLACK_CHANNEL_ID),
+                sent: false
+            };
+        }
+
+        if (!accepted) {
+            console.log(`⚠️ Presente rechazado: ${fiscal.nombre} - Distancia: ${distance.toFixed(2)}m`);
+            return res.status(400).json({
+                success: false,
+                message: `Presente rechazado. Debes estar a ${ATTENDANCE_RADIUS_METERS} metros o menos de ${institution.nombre}.`,
+                distance: Math.round(distance),
+                presentismoId: presentismo.id,
+                slackNotification
+            });
+        }
+
+        console.log(`✅ Presente registrado: ${fiscal.nombre} - Distancia: ${distance.toFixed(2)}m`);
         res.json({
             success: true,
-            message: `Presente registrado exitosamente para ${fiscal.nombre}`,
+            message: `Presente registrado en ${institution.nombre}. Distancia: ${Math.round(distance)} m.`,
             data: {
-                fiscal: fiscal.nombre,
-                institucion: fiscal.institucion,
-                zona: fiscal.zona,
-                timestamp: new Date().toISOString(),
-                location: { latitude, longitude, accuracy }
-            }
+                institution: institution.nombre,
+                distance: Math.round(distance),
+                timestamp: timestamp.toISOString()
+            },
+            slackNotification
         });
 
     } catch (error) {

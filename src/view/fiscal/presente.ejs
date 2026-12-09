@@ -250,7 +250,7 @@
         </div>
 
         <div class="privacy-notice">
-            🔒 <strong>Privacidad:</strong> Tu ubicación solo se usa para validar el presente y no se almacena permanentemente.
+            🔒 <strong>Privacidad:</strong> La ubicación se solicita al registrar el presente y se guarda junto al resultado de validación. No se realiza seguimiento continuo.
         </div>
 
         <div class="alert" id="alert"></div>
@@ -289,8 +289,6 @@
     </div>
 
     <script>
-        let currentPosition = null;
-        
         const alertDiv = document.getElementById('alert');
         const locationInfo = document.getElementById('locationInfo');
         const geoDetails = document.getElementById('geoDetails');
@@ -299,7 +297,7 @@
         const spinner = document.getElementById('spinner');
 
         function showAlert(message, type) {
-            alertDiv.innerHTML = message;
+            alertDiv.textContent = message;
             alertDiv.className = `alert ${type}`;
             alertDiv.style.display = 'block';
             
@@ -310,7 +308,7 @@
         }
 
         function updateLocationInfo(message, isError = false) {
-            locationInfo.innerHTML = message;
+            locationInfo.textContent = message;
             locationInfo.style.color = isError ? '#e74c3c' : '#bdc3c7';
         }
 
@@ -334,70 +332,53 @@
             presenteBtn.style.background = '#7f8c8d';
         }
 
-        // Verificar soporte de geolocalización
         if (!navigator.geolocation) {
             updateLocationInfo('❌ Tu navegador no soporta geolocalización', true);
             disablePresenteButton('Geolocalización no disponible');
             showAlert('❌ Tu navegador no soporta geolocalización. Actualiza tu navegador para usar esta funcionalidad.', 'error');
         } else {
-            // Obtener ubicación actual
-            navigator.geolocation.getCurrentPosition(
-                function(position) {
-                    currentPosition = position;
-                    updateLocationInfo(`✅ Ubicación obtenida con precisión de ${Math.round(position.coords.accuracy)}m`);
-                    updateGeolocationDetails(position);
-                    enablePresenteButton();
-                    
-                    console.log('Ubicación obtenida:', {
-                        latitude: position.coords.latitude,
-                        longitude: position.coords.longitude,
-                        accuracy: position.coords.accuracy
-                    });
-                },
-                function(error) {
-                    let errorMessage = '';
-                    
-                    switch(error.code) {
-                        case error.PERMISSION_DENIED:
-                            errorMessage = '❌ Acceso a ubicación denegado. Por favor, permite el acceso a tu ubicación y recarga la página.';
-                            break;
-                        case error.POSITION_UNAVAILABLE:
-                            errorMessage = '❌ Información de ubicación no disponible. Verifica tu conexión GPS.';
-                            break;
-                        case error.TIMEOUT:
-                            errorMessage = '❌ Tiempo de espera agotado. Intenta nuevamente.';
-                            break;
-                        default:
-                            errorMessage = '❌ Error desconocido obteniendo ubicación.';
-                            break;
-                    }
-                    
-                    updateLocationInfo(errorMessage, true);
-                    disablePresenteButton('Error de ubicación');
-                    showAlert(errorMessage, 'error');
-                    
-                    console.error('Error de geolocalización:', error);
-                },
-                {
-                    enableHighAccuracy: true,
-                    timeout: 10000,
-                    maximumAge: 60000
-                }
-            );
+            updateLocationInfo('La ubicación se solicitará cuando pulses “Registrar Presente”.');
+            enablePresenteButton();
         }
 
-        // Manejar click del botón de presente
+        function getCurrentPosition() {
+            return new Promise((resolve, reject) => {
+                navigator.geolocation.getCurrentPosition(resolve, reject, {
+                    enableHighAccuracy: true,
+                    timeout: 15000,
+                    maximumAge: 0
+                });
+            });
+        }
+
+        function getLocationErrorMessage(error) {
+            switch (error.code) {
+                case error.PERMISSION_DENIED:
+                    return 'Acceso a ubicación denegado. Permite el acceso para registrar el presente.';
+                case error.POSITION_UNAVAILABLE:
+                    return 'No se pudo determinar tu ubicación. Verifica el GPS y vuelve a intentar.';
+                case error.TIMEOUT:
+                    return 'Se agotó el tiempo para obtener tu ubicación. Intenta nuevamente.';
+                default:
+                    return 'No se pudo obtener tu ubicación.';
+            }
+        }
+
         presenteBtn.addEventListener('click', async function() {
-            if (!currentPosition) {
-                showAlert('❌ No hay ubicación disponible. Intenta recargar la página.', 'error');
+            if (!navigator.geolocation) {
+                showAlert('Tu navegador no soporta geolocalización.', 'error');
                 return;
             }
 
-            // Mostrar loading
             disablePresenteButton('Registrando presente...');
             spinner.style.display = 'inline-block';
 
             try {
+                updateLocationInfo('Obteniendo ubicación actual...');
+                const currentPosition = await getCurrentPosition();
+                updateGeolocationDetails(currentPosition);
+                updateLocationInfo(`Ubicación obtenida con precisión de ${Math.round(currentPosition.coords.accuracy)} m.`);
+
                 const response = await fetch('/fiscal/presente', {
                     method: 'POST',
                     headers: {
@@ -411,52 +392,36 @@
                 });
 
                 const result = await response.json();
+                const slackNotice = result.slackNotification?.sent
+                    ? ' Aviso enviado a Slack.'
+                    : result.slackNotification?.configured
+                        ? ' No se pudo enviar el aviso a Slack.'
+                        : ' Slack no está configurado.';
 
                 if (result.success) {
-                    showAlert(`✅ ${result.message}`, 'success');
+                    showAlert(`✅ ${result.message}${slackNotice}`, 'success');
                     btnText.textContent = '✅ Presente Registrado';
                     presenteBtn.style.background = '#27ae60';
                     
-                    // Redirigir al dashboard después de 3 segundos
                     setTimeout(() => {
                         window.location.href = '/fiscal/dashboard';
                     }, 3000);
-                    
-                    console.log('Presente registrado:', result.data);
                 } else {
-                    showAlert(`❌ ${result.message}`, 'error');
+                    showAlert(`❌ ${result.message}${slackNotice}`, 'error');
                     enablePresenteButton();
                 }
 
             } catch (error) {
-                showAlert('🔌 Error de conexión con el servidor. Intenta nuevamente.', 'error');
+                const message = typeof error.code === 'number'
+                    ? getLocationErrorMessage(error)
+                    : 'Error de conexión con el servidor. Intenta nuevamente.';
+                updateLocationInfo(message, true);
+                showAlert(`❌ ${message}`, 'error');
                 enablePresenteButton();
-                console.error('Error registrando presente:', error);
             } finally {
                 spinner.style.display = 'none';
             }
         });
-
-        // Auto-actualizar ubicación cada 30 segundos si es necesario
-        setInterval(() => {
-            if (currentPosition && (Date.now() - currentPosition.timestamp) > 30000) {
-                navigator.geolocation.getCurrentPosition(
-                    function(position) {
-                        currentPosition = position;
-                        updateGeolocationDetails(position);
-                        console.log('Ubicación actualizada');
-                    },
-                    function(error) {
-                        console.warn('No se pudo actualizar ubicación:', error);
-                    },
-                    {
-                        enableHighAccuracy: true,
-                        timeout: 5000,
-                        maximumAge: 30000
-                    }
-                );
-            }
-        }, 30000);
     </script>
 </body>
 </html>
