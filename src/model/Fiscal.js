@@ -75,8 +75,15 @@ const Fiscal = sequelize.define('fiscal', {
         references: {
             model: 'instituciones',
             key: 'id'
-        },
-        comment: 'ID de la institución asignada al fiscal'
+        }
+    },
+    habitante_id: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        references: {
+            model: 'habitantes',
+            key: 'id'
+        }
     },
     password: {
         type: DataTypes.TEXT,
@@ -107,6 +114,13 @@ const Fiscal = sequelize.define('fiscal', {
 }, {
     tableName: 'fiscal',
     timestamps: false,
+    scopes: {
+        general: {
+            where: {
+                tipo: 'fiscal_general'
+            }
+        }
+    },
     indexes: [
         {
             unique: true,

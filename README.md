@@ -23,7 +23,7 @@ Sistema integral de fiscalización de elecciones desarrollado como una aplicaci�
 - 📧 **Sistema de notificaciones** por email
 - 📄 **Generación de reportes** en PDF
 - 🖼️ **Procesamiento de imágenes** con Sharp
-- 💾 **Base de datos MySQL** integrada
+- 💾 **Base de datos SQLite local o MariaDB remota** integrada
 - 🎨 **Interfaz moderna** con Bootstrap 5
 - 🌐 **API RESTful** completa
 
@@ -32,7 +32,7 @@ Sistema integral de fiscalización de elecciones desarrollado como una aplicaci�
 ### Backend
 - **Node.js** - Entorno de ejecución
 - **Express.js** - Framework web
-- **MySQL** - Base de datos relacional
+- **SQLite / MariaDB** - Bases de datos relacionales gestionadas con Sequelize
 - **JWT** - Autenticación y autorización
 - **Multer** - Manejo de archivos
 - **PDFKit** - Generación de documentos PDF
@@ -52,7 +52,6 @@ Sistema integral de fiscalización de elecciones desarrollado como una aplicaci�
 ## 📋 Requisitos Previos
 
 - **Node.js** v18.0 o superior
-- **MySQL** v8.0 o superior
 - **npm** v8.0 o superior
 
 ## 🚀 Instalación
@@ -69,29 +68,30 @@ Sistema integral de fiscalización de elecciones desarrollado como una aplicaci�
    ```
 
 3. **Configurar variables de entorno**
-   ```bash
-   cp .env.example .env
-   ```
-   
-   Edita el archivo `.env` y configura las siguientes variables:
+   Copia `env-template.txt` como `.env` y configura las siguientes variables:
    ```env
    PORT=3000
-   DB_HOST=localhost
-   DB_USER=tu_usuario
-   DB_PASSWORD=tu_contraseña
-   DB_NAME=fiscalizacion_db
+   DATABASE_PATH=./elecciones.db
    JWT_SECRET=tu_clave_secreta_jwt
-   EMAIL_HOST=smtp.gmail.com
-   EMAIL_PORT=587
-   EMAIL_USER=tu_email@gmail.com
-   EMAIL_PASS=tu_contraseña_email
    ```
 
 4. **Configurar la base de datos**
    ```bash
-   # Ejecutar scripts de migración (si están disponibles)
-   npm run migrate
+   npm run db:migrate
+   npm run db:seed
    ```
+
+Por defecto, las migraciones crean el esquema SQLite local y el seed carga las 15 zonas. No reconstruyen fiscales, usuarios, instituciones ni otros datos que se hayan perdido.
+
+### MariaDB en Alwaysdata
+
+1. Crea la base de datos y el usuario desde el panel de Alwaysdata.
+2. Configura `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD` en `.env` con los datos que muestra el panel. Al definir `DB_HOST`, la API usa MariaDB en lugar de SQLite.
+3. Ejecuta `npm run db:fresh` para crear las tablas y cargar las zonas, o importa estos archivos desde phpMyAdmin seleccionando primero la base de datos:
+   - `src/database/mariadb/migrations/001_initial_schema.sql`
+   - `src/database/mariadb/seeds/001_initial_zones.sql`
+
+No guardes las credenciales de Alwaysdata en el repositorio.
 
 ## 🎯 Uso
 

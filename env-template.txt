@@ -1,14 +1,15 @@
 # Copia este archivo como .env y configura tus valores reales
 
-# =============================================================================
-# CONFIGURACIÓN DE BASE DE DATOS MySQL
-# =============================================================================
+# Ruta del archivo SQLite (relativa a la raíz del proyecto o absoluta)
+DATABASE_PATH=./elecciones.db
 
-
-# =============================================================================
-# CONFIGURACIÓN DE LA APLICACIÓN
-# =============================================================================
-
+# Para usar MariaDB en Alwaysdata, completa estas variables.
+# Si DB_HOST está definido, la API prioriza MariaDB sobre SQLite.
+# DB_HOST=
+# DB_PORT=3306
+# DB_NAME=
+# DB_USER=
+# DB_PASSWORD=
 
 # =============================================================================
 # SEGURIDAD

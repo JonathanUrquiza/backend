@@ -83,6 +83,14 @@ const Institucion = sequelize.define('instituciones', {
             }
         }
     },
+    latitud: {
+        type: DataTypes.DECIMAL(10, 7),
+        allowNull: true
+    },
+    longitud: {
+        type: DataTypes.DECIMAL(10, 7),
+        allowNull: true
+    },
     observaciones: {
         type: DataTypes.TEXT,
         allowNull: true

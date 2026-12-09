@@ -14,7 +14,10 @@ async function runMigrations() {
         }
 
         // Obtener archivos de migración
-        const migrationsDir = path.join(__dirname, 'migrations');
+        const dialectDirectory = sequelize.getDialect() === 'mysql' ? 'mariadb' : null;
+        const migrationsDir = dialectDirectory
+            ? path.join(__dirname, dialectDirectory, 'migrations')
+            : path.join(__dirname, 'migrations');
         const migrationFiles = fs.readdirSync(migrationsDir)
             .filter(file => file.endsWith('.sql'))
             .sort();
@@ -58,7 +61,10 @@ async function runSeeds() {
     
     try {
         // Obtener archivos de seeds
-        const seedsDir = path.join(__dirname, 'seeds');
+        const dialectDirectory = sequelize.getDialect() === 'mysql' ? 'mariadb' : null;
+        const seedsDir = dialectDirectory
+            ? path.join(__dirname, dialectDirectory, 'seeds')
+            : path.join(__dirname, 'seeds');
         const seedFiles = fs.readdirSync(seedsDir)
             .filter(file => file.endsWith('.sql'))
             .sort();
