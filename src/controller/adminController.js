@@ -232,6 +232,147 @@ const requireAdminRole = (roles = []) => {
     };
 };
 
+const renderAdminManagement = async (req, res, options = {}) => {
+    const admins = await Administrador.findAll({
+        attributes: ['id', 'nombre', 'email', 'rol', 'activo', 'fecha_creacion'],
+        order: [['fecha_creacion', 'DESC']]
+    });
+
+    return res.status(options.status || 200).render('admin/administradores', {
+        view: {
+            title: 'Administradores - Sistema de Fiscalización',
+            description: 'Gestión de cuentas administrativas',
+            keywords: 'administradores, usuarios, seguridad',
+            author: 'Sistema Monolito',
+            year: new Date().getFullYear()
+        },
+        admin: {
+            nombre: req.session.adminNombre,
+            rol: req.session.adminRol
+        },
+        admins,
+        error: options.error || null,
+        success: options.success || null,
+        formData: options.formData || {}
+    });
+};
+
+const showAdminManagement = async (req, res) => {
+    try {
+        return await renderAdminManagement(req, res, {
+            success: req.query.created === '1' ? 'Administrador creado correctamente.' : null
+        });
+    } catch (error) {
+        console.error('Error cargando administradores:', error);
+        return res.status(500).render('error', {
+            view: {
+                title: 'Error - Sistema',
+                description: 'Error interno',
+                keywords: 'error',
+                author: 'Sistema Monolito',
+                year: new Date().getFullYear()
+            },
+            error: 'No se pudo cargar la lista de administradores'
+        });
+    }
+};
+
+const processCreateAdmin = async (req, res) => {
+    const nombre = typeof req.body.nombre === 'string' ? req.body.nombre.trim() : '';
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const password = typeof req.body.password === 'string' ? req.body.password : '';
+    const confirmPassword = typeof req.body.confirmPassword === 'string' ? req.body.confirmPassword : '';
+    const rol = typeof req.body.rol === 'string' ? req.body.rol : '';
+    const formData = { nombre, email, rol };
+    const rolesPermitidos = ['super_admin', 'admin', 'moderador'];
+
+    let validationError = null;
+    if (nombre.length < 2 || nombre.length > 100) {
+        validationError = 'El nombre debe tener entre 2 y 100 caracteres.';
+    } else if (!email) {
+        validationError = 'Ingresá un email válido.';
+    } else if (!rolesPermitidos.includes(rol)) {
+        validationError = 'El rol seleccionado no es válido.';
+    } else if (password.length < 12) {
+        validationError = 'La contraseña debe tener al menos 12 caracteres.';
+    } else if (password !== confirmPassword) {
+        validationError = 'Las contraseñas no coinciden.';
+    }
+
+    if (validationError) {
+        try {
+            return await renderAdminManagement(req, res, {
+                status: 400,
+                error: validationError,
+                formData
+            });
+        } catch (error) {
+            console.error('Error mostrando validación de administrador:', error);
+            return res.status(500).render('error', {
+                view: {
+                    title: 'Error - Sistema',
+                    description: 'Error interno',
+                    keywords: 'error',
+                    author: 'Sistema Monolito',
+                    year: new Date().getFullYear()
+                },
+                error: 'No se pudo procesar la solicitud'
+            });
+        }
+    }
+
+    try {
+        const existingAdmin = await Administrador.findOne({ where: { email } });
+        if (existingAdmin) {
+            return await renderAdminManagement(req, res, {
+                status: 409,
+                error: 'Ya existe un administrador con ese email.',
+                formData
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 12);
+        await Administrador.create({
+            nombre,
+            email,
+            password: hashedPassword,
+            rol,
+            activo: true,
+            creado_por: req.session.adminId
+        });
+
+        return res.redirect('/admin/administradores?created=1');
+    } catch (error) {
+        if (error.name === 'SequelizeUniqueConstraintError') {
+            return await renderAdminManagement(req, res, {
+                status: 409,
+                error: 'Ya existe un administrador con ese email.',
+                formData
+            });
+        }
+
+        if (error.name === 'SequelizeValidationError') {
+            return await renderAdminManagement(req, res, {
+                status: 400,
+                error: error.errors.map((issue) => issue.message).join(' '),
+                formData
+            });
+        }
+
+        console.error('Error creando administrador:', error);
+        return res.status(500).render('error', {
+            view: {
+                title: 'Error - Sistema',
+                description: 'Error interno',
+                keywords: 'error',
+                author: 'Sistema Monolito',
+                year: new Date().getFullYear()
+            },
+            error: 'No se pudo crear el administrador'
+        });
+    }
+};
+
 // Mostrar formulario para crear fiscal regular
 const showCreateFiscal = (req, res) => {
     res.render("admin/create-fiscal", {
@@ -664,6 +805,8 @@ module.exports = {
     adminLogout,
     requireAdminAuth,
     requireAdminRole,
+    showAdminManagement,
+    processCreateAdmin,
     showCreateFiscal,
     showCreateFiscalGeneral,
     showCreateFiscalZona,

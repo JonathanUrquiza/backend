@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= view.title %></title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem 2rem;
+            background: #2c3e50;
+            border-bottom: 3px solid #e74c3c;
+        }
+        header a, .button {
+            color: #fff;
+            background: #c0392b;
+            border: 0;
+            border-radius: 6px;
+            padding: .7rem 1rem;
+            text-decoration: none;
+            cursor: pointer;
+            font: inherit;
+        }
+        main {
+            display: grid;
+            grid-template-columns: minmax(280px, 420px) minmax(400px, 1fr);
+            gap: 1.5rem;
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+        section {
+            padding: 1.5rem;
+            background: #2c3e50;
+            border-radius: 12px;
+        }
+        h1, h2 { margin-top: 0; color: #fff; }
+        label { display: block; margin: 1rem 0 .4rem; }
+        input, select {
+            width: 100%;
+            padding: .7rem;
+            color: #fff;
+            background: #1e293b;
+            border: 1px solid #667085;
+            border-radius: 6px;
+        }
+        .button { margin-top: 1.2rem; }
+        .message { padding: .8rem; border-radius: 6px; }
+        .error { color: #ffd6d6; background: #7f1d1d; }
+        .success { color: #dcfce7; background: #14532d; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: .7rem; border-bottom: 1px solid #536274; text-align: left; }
+        @media (max-width: 800px) {
+            header { padding: 1rem; }
+            main { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div>
+            <strong>Administradores</strong>
+            <div>Sesión: <%= admin.nombre %> (<%= admin.rol.replace('_', ' ') %>)</div>
+        </div>
+        <a href="/admin/dashboard">Volver al panel</a>
+    </header>
+
+    <main>
+        <section>
+            <h1>Crear administrador</h1>
+            <p>La contraseña se almacena con bcrypt. Se requieren al menos 12 caracteres.</p>
+
+            <% if (error) { %>
+                <p class="message error" role="alert"><%= error %></p>
+            <% } %>
+            <% if (success) { %>
+                <p class="message success" role="status"><%= success %></p>
+            <% } %>
+
+            <form method="post" action="/admin/administradores">
+                <label for="nombre">Nombre</label>
+                <input id="nombre" name="nombre" type="text" minlength="2" maxlength="100"
+                    value="<%= formData.nombre || '' %>" required autocomplete="name">
+
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email"
+                    value="<%= formData.email || '' %>" required autocomplete="email">
+
+                <label for="rol">Rol</label>
+                <select id="rol" name="rol" required>
+                    <option value="admin" <%= formData.rol === 'admin' ? 'selected' : '' %>>Administrador</option>
+                    <option value="moderador" <%= formData.rol === 'moderador' ? 'selected' : '' %>>Moderador</option>
+                    <option value="super_admin" <%= formData.rol === 'super_admin' ? 'selected' : '' %>>Super administrador</option>
+                </select>
+
+                <label for="password">Contraseña</label>
+                <input id="password" name="password" type="password" minlength="12"
+                    required autocomplete="new-password">
+
+                <label for="confirmPassword">Confirmar contraseña</label>
+                <input id="confirmPassword" name="confirmPassword" type="password" minlength="12"
+                    required autocomplete="new-password">
+
+                <button class="button" type="submit">Crear cuenta</button>
+            </form>
+        </section>
+
+        <section>
+            <h2>Cuentas existentes</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Email</th>
+                            <th>Rol</th>
+                            <th>Estado</th>
+                            <th>Creado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (admins.length === 0) { %>
+                            <tr><td colspan="5">No hay administradores registrados.</td></tr>
+                        <% } %>
+                        <% admins.forEach((item) => { %>
+                            <tr>
+                                <td><%= item.nombre %></td>
+                                <td><%= item.email %></td>
+                                <td><%= item.rol.replace('_', ' ') %></td>
+                                <td><%= item.activo ? 'Activo' : 'Inactivo' %></td>
+                                <td><%= item.fecha_creacion ? new Date(item.fecha_creacion).toLocaleString('es-AR') : '-' %></td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

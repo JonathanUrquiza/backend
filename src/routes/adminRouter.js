@@ -7,6 +7,8 @@ const {
     adminLogout,
     requireAdminAuth,
     requireAdminRole,
+    showAdminManagement,
+    processCreateAdmin,
     showCreateFiscal,
     showCreateFiscalGeneral,
     showCreateFiscalZona,
@@ -35,6 +37,8 @@ router.post('/login', processAdminLogin);
 router.get('/dashboard', requireAdminAuth, showAdminDashboard);
 router.get('/logout', requireAdminAuth, adminLogout);
 router.post('/logout', requireAdminAuth, adminLogout);
+router.get('/administradores', requireAdminAuth, requireAdminRole(['super_admin']), showAdminManagement);
+router.post('/administradores', requireAdminAuth, requireAdminRole(['super_admin']), processCreateAdmin);
 
 // Rutas para gestión de fiscales
 router.get('/fiscales', requireAdminAuth, requireAdminRole(['super_admin', 'admin']), showFiscalManagement);

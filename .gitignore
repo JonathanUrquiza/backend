@@ -1,2 +1,23 @@
-node_modules
-.env
+/node_modules/
+/.env
+/.env.*
+!/.env.example
+
+# Local database and uploaded data
+/elecciones.db
+/elecciones.db-*
+/src/uploads/
+/*.xlsx
+
+# One-off root-level diagnostic and maintenance scripts
+/check-*.js
+/demo-*.js
+/fix-*.js
+/set-*.js
+/test-*.js
+/ver-*.js
+/verify-*.js
+
+# Generated files
+/coverage/
+*.log

@@ -93,6 +93,10 @@ Por defecto, las migraciones crean el esquema SQLite local y el seed carga las 1
 
 No guardes las credenciales de Alwaysdata en el repositorio.
 
+Para restablecer la contraseña de un superadmin activo sin recuperar la anterior, usa [reset-admin-password.js](./scripts/reset-admin-password.js). El script requiere `DB_HOST` y `NEW_ADMIN_PASSWORD` en el entorno y actualiza solo la cuenta cuyo email se proporciona.
+
+Un superadmin también puede crear cuentas desde `/admin/administradores`; la pantalla permite los roles `admin`, `moderador` y `super_admin`.
+
 ## 🎯 Uso
 
 ### Desarrollo
