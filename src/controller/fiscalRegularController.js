@@ -294,7 +294,7 @@ const registerAttendance = async (req, res) => {
         } catch (notificationError) {
             console.error('Error notificando presentismo a Slack:', notificationError.message);
             slackNotification = {
-                configured: Boolean(process.env.SLACK_BOT_TOKEN || process.env.SLACK_CHANNEL_ID),
+                configured: Boolean(process.env.SLACK_BOT_TOKEN || process.env.SLACK_CHANNEL_PRESENT),
                 sent: false
             };
         }

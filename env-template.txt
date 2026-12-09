@@ -11,9 +11,10 @@ DATABASE_PATH=./elecciones.db
 # DB_USER=
 # DB_PASSWORD=
 
-# Slack upload notifications (optional; do not commit real credentials)
+# Slack notifications (optional; do not commit real credentials)
 # SLACK_BOT_TOKEN=
 # SLACK_CHANNEL_ID=
+# SLACK_CHANNEL_PRESENT=
 
 # =============================================================================
 # SEGURIDAD
