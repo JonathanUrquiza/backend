@@ -373,6 +373,109 @@ const processCreateAdmin = async (req, res) => {
     }
 };
 
+const institutionTypes = ['escuela', 'colegio', 'instituto', 'universidad', 'centro_votacion', 'otro'];
+
+const parseInstitutionInput = (body, includeStatus = false) => {
+    const source = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
+    const readString = (value) => typeof value === 'string' ? value.trim() : '';
+    const nombre = readString(source.nombre);
+    const direccion = readString(source.direccion);
+    const zonaValue = readString(source.zona);
+    const zona = Number(zonaValue);
+    const tipo = readString(source.tipo);
+    const telefono = readString(source.telefono);
+    const email = readString(source.email).toLowerCase();
+    const capacidadValue = readString(source.capacidad_votantes);
+    const capacidadVotantes = capacidadValue === '' ? null : Number(capacidadValue);
+    const latitudValue = readString(source.latitud);
+    const longitudValue = readString(source.longitud);
+    const latitud = latitudValue === '' ? null : Number(latitudValue);
+    const longitud = longitudValue === '' ? null : Number(longitudValue);
+    const observaciones = readString(source.observaciones);
+    const activaValue = includeStatus ? readString(source.activa) : 'true';
+    const data = {
+        nombre,
+        direccion,
+        zona,
+        tipo,
+        telefono: telefono || null,
+        email: email || null,
+        capacidad_votantes: capacidadVotantes,
+        latitud,
+        longitud,
+        observaciones: observaciones || null,
+        activa: activaValue === 'false' ? false : true
+    };
+    const formData = {
+        ...source,
+        nombre,
+        direccion,
+        zona: zonaValue,
+        tipo,
+        telefono,
+        email,
+        capacidad_votantes: capacidadValue,
+        latitud: latitudValue,
+        longitud: longitudValue,
+        observaciones,
+        activa: activaValue || 'true'
+    };
+
+    let validationError = null;
+    if (nombre.length < 2 || nombre.length > 200) {
+        validationError = 'El nombre debe tener entre 2 y 200 caracteres.';
+    } else if (!direccion) {
+        validationError = 'La dirección es obligatoria.';
+    } else if (!Number.isInteger(zona) || zona < 1 || zona > 15) {
+        validationError = 'Seleccioná una zona entre 1 y 15.';
+    } else if (!institutionTypes.includes(tipo)) {
+        validationError = 'El tipo de institución seleccionado no es válido.';
+    } else if (telefono && !/^[\d\-+()\s]+$/.test(telefono)) {
+        validationError = 'El teléfono contiene caracteres no permitidos.';
+    } else if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        validationError = 'Ingresá un email válido.';
+    } else if (capacidadVotantes !== null && (!Number.isInteger(capacidadVotantes) || capacidadVotantes < 0)) {
+        validationError = 'La capacidad debe ser un entero mayor o igual a cero.';
+    } else if ((latitud === null) !== (longitud === null)) {
+        validationError = 'Ingresá latitud y longitud juntas, o dejá ambas vacías.';
+    } else if (
+        latitud !== null &&
+        (!Number.isFinite(latitud) || latitud < -90 || latitud > 90 ||
+            !Number.isFinite(longitud) || longitud < -180 || longitud > 180)
+    ) {
+        validationError = 'Las coordenadas deben estar dentro de los rangos geográficos válidos.';
+    } else if (includeStatus && !['true', 'false'].includes(activaValue)) {
+        validationError = 'El estado de la institución no es válido.';
+    }
+
+    return { data, formData, validationError };
+};
+
+const getInstitutionFormData = (institution) => ({
+    nombre: institution.nombre,
+    direccion: institution.direccion,
+    zona: String(institution.zona),
+    tipo: institution.tipo,
+    telefono: institution.telefono || '',
+    email: institution.email || '',
+    capacidad_votantes: institution.capacidad_votantes ?? '',
+    latitud: institution.latitud ?? '',
+    longitud: institution.longitud ?? '',
+    observaciones: institution.observaciones || '',
+    activa: institution.activa ? 'true' : 'false'
+});
+
+const renderInstitutionError = (res, status, message) => res.status(status).render('error', {
+    view: {
+        title: 'Error - Sistema',
+        description: 'Error interno',
+        keywords: 'error',
+        author: 'Sistema Monolito',
+        year: new Date().getFullYear()
+    },
+    error: message
+});
+
 const renderInstitutionManagement = async (req, res, options = {}) => {
     const institutions = await Institucion.findAll({
         attributes: [
@@ -398,152 +501,166 @@ const renderInstitutionManagement = async (req, res, options = {}) => {
         institutions,
         error: options.error || null,
         success: options.success || null,
-        formData: options.formData || { zona: '1', tipo: 'centro_votacion' }
+        formData: options.formData || { zona: '1', tipo: 'centro_votacion', activa: 'true' },
+        editing: options.editing || false,
+        institutionId: options.institutionId || null
     });
 };
 
 const showInstitutionManagement = async (req, res) => {
     try {
         return await renderInstitutionManagement(req, res, {
-            success: req.query.created === '1' ? 'Institución creada correctamente.' : null
+            success: req.query.created === '1'
+                ? 'Institución creada correctamente.'
+                : req.query.updated === '1' ? 'Institución actualizada correctamente.' : null
         });
     } catch (error) {
         console.error('Error cargando instituciones:', error);
-        return res.status(500).render('error', {
-            view: {
-                title: 'Error - Sistema',
-                description: 'Error interno',
-                keywords: 'error',
-                author: 'Sistema Monolito',
-                year: new Date().getFullYear()
-            },
-            error: 'No se pudo cargar la lista de instituciones'
-        });
+        return renderInstitutionError(res, 500, 'No se pudo cargar la lista de instituciones');
     }
 };
 
 const processCreateInstitution = async (req, res) => {
-    const readString = (value) => typeof value === 'string' ? value.trim() : '';
-    const nombre = readString(req.body.nombre);
-    const direccion = readString(req.body.direccion);
-    const zonaValue = readString(req.body.zona);
-    const zona = Number(zonaValue);
-    const tipo = readString(req.body.tipo);
-    const telefono = readString(req.body.telefono);
-    const email = readString(req.body.email).toLowerCase();
-    const capacidadValue = readString(req.body.capacidad_votantes);
-    const capacidadVotantes = capacidadValue === '' ? null : Number(capacidadValue);
-    const latitudValue = readString(req.body.latitud);
-    const longitudValue = readString(req.body.longitud);
-    const latitud = latitudValue === '' ? null : Number(latitudValue);
-    const longitud = longitudValue === '' ? null : Number(longitudValue);
-    const observaciones = readString(req.body.observaciones);
-    const formData = {
-        nombre,
-        direccion,
-        zona: zonaValue,
-        tipo,
-        telefono,
-        email,
-        capacidad_votantes: capacidadValue,
-        latitud: latitudValue,
-        longitud: longitudValue,
-        observaciones
-    };
-    const tiposPermitidos = ['escuela', 'colegio', 'instituto', 'universidad', 'centro_votacion', 'otro'];
-
-    let validationError = null;
-    if (nombre.length < 2 || nombre.length > 200) {
-        validationError = 'El nombre debe tener entre 2 y 200 caracteres.';
-    } else if (!direccion) {
-        validationError = 'La dirección es obligatoria.';
-    } else if (!Number.isInteger(zona) || zona < 1 || zona > 15) {
-        validationError = 'Seleccioná una zona entre 1 y 15.';
-    } else if (!tiposPermitidos.includes(tipo)) {
-        validationError = 'El tipo de institución seleccionado no es válido.';
-    } else if (telefono && !/^[\d\-+()\s]+$/.test(telefono)) {
-        validationError = 'El teléfono contiene caracteres no permitidos.';
-    } else if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        validationError = 'Ingresá un email válido.';
-    } else if (capacidadVotantes !== null && (!Number.isInteger(capacidadVotantes) || capacidadVotantes < 0)) {
-        validationError = 'La capacidad debe ser un entero mayor o igual a cero.';
-    } else if ((latitud === null) !== (longitud === null)) {
-        validationError = 'Ingresá latitud y longitud juntas, o dejá ambas vacías.';
-    } else if (
-        latitud !== null &&
-        (!Number.isFinite(latitud) || latitud < -90 || latitud > 90 ||
-            !Number.isFinite(longitud) || longitud < -180 || longitud > 180)
-    ) {
-        validationError = 'Las coordenadas deben estar dentro de los rangos geográficos válidos.';
-    }
-
-    const renderError = async (status, message) => {
+    const { data, formData, validationError } = parseInstitutionInput(req.body);
+    if (validationError) {
         try {
-            return await renderInstitutionManagement(req, res, {
-                status,
-                error: message,
-                formData
-            });
+            return await renderInstitutionManagement(req, res, { status: 400, error: validationError, formData });
         } catch (error) {
             console.error('Error mostrando formulario de institución:', error);
-            return res.status(500).render('error', {
-                view: {
-                    title: 'Error - Sistema',
-                    description: 'Error interno',
-                    keywords: 'error',
-                    author: 'Sistema Monolito',
-                    year: new Date().getFullYear()
-                },
-                error: 'No se pudo procesar la solicitud'
-            });
+            return renderInstitutionError(res, 500, 'No se pudo procesar la solicitud');
         }
-    };
-
-    if (validationError) {
-        return renderError(400, validationError);
     }
 
     try {
-        const existingInstitution = await Institucion.findOne({ where: { nombre } });
+        const existingInstitution = await Institucion.findOne({ where: { nombre: data.nombre } });
         if (existingInstitution) {
-            return renderError(409, 'Ya existe una institución con ese nombre.');
+            return await renderInstitutionManagement(req, res, {
+                status: 409,
+                error: 'Ya existe una institución con ese nombre.',
+                formData
+            });
         }
 
-        await Institucion.create({
-            nombre,
-            direccion,
-            zona,
-            tipo,
-            telefono: telefono || null,
-            email: email || null,
-            capacidad_votantes: capacidadVotantes,
-            latitud,
-            longitud,
-            observaciones: observaciones || null,
-            activa: true
-        });
+        await Institucion.create(data);
 
         return res.redirect('/admin/instituciones?created=1');
     } catch (error) {
         if (error.name === 'SequelizeUniqueConstraintError') {
-            return renderError(409, 'Ya existe una institución con ese nombre.');
+            return renderInstitutionManagement(req, res, {
+                status: 409,
+                error: 'Ya existe una institución con ese nombre.',
+                formData
+            });
         }
 
         if (error.name === 'SequelizeValidationError') {
-            return renderError(400, error.errors.map((issue) => issue.message).join(' '));
+            return renderInstitutionManagement(req, res, {
+                status: 400,
+                error: error.errors.map((issue) => issue.message).join(' '),
+                formData
+            });
         }
 
         console.error('Error creando institución:', error);
-        return res.status(500).render('error', {
-            view: {
-                title: 'Error - Sistema',
-                description: 'Error interno',
-                keywords: 'error',
-                author: 'Sistema Monolito',
-                year: new Date().getFullYear()
-            },
-            error: 'No se pudo crear la institución'
+        return renderInstitutionError(res, 500, 'No se pudo crear la institución');
+    }
+};
+
+const showEditInstitution = async (req, res) => {
+    const institutionId = Number(req.params.id);
+    if (!Number.isSafeInteger(institutionId) || institutionId < 1) {
+        return renderInstitutionError(res, 404, 'No se encontró la institución solicitada');
+    }
+
+    try {
+        const institution = await Institucion.findByPk(institutionId);
+        if (!institution) {
+            return renderInstitutionError(res, 404, 'No se encontró la institución solicitada');
+        }
+
+        return await renderInstitutionManagement(req, res, {
+            editing: true,
+            institutionId,
+            formData: getInstitutionFormData(institution)
         });
+    } catch (error) {
+        console.error('Error cargando institución para editar:', error);
+        return renderInstitutionError(res, 500, 'No se pudo cargar la institución');
+    }
+};
+
+const processUpdateInstitution = async (req, res) => {
+    const institutionId = Number(req.params.id);
+    if (!Number.isSafeInteger(institutionId) || institutionId < 1) {
+        return renderInstitutionError(res, 404, 'No se encontró la institución solicitada');
+    }
+
+    try {
+        const institution = await Institucion.findByPk(institutionId);
+        if (!institution) {
+            return renderInstitutionError(res, 404, 'No se encontró la institución solicitada');
+        }
+
+        const { data, formData, validationError } = parseInstitutionInput(req.body, true);
+        const renderFormError = async (status, message) => {
+            try {
+                return await renderInstitutionManagement(req, res, {
+                    status,
+                    error: message,
+                    editing: true,
+                    institutionId,
+                    formData
+                });
+            } catch (error) {
+                console.error('Error mostrando edición de institución:', error);
+                return renderInstitutionError(res, 500, 'No se pudo procesar la solicitud');
+            }
+        };
+
+        if (validationError) {
+            return renderFormError(400, validationError);
+        }
+
+        const duplicate = await Institucion.findOne({ where: { nombre: data.nombre } });
+        if (duplicate && duplicate.id !== institutionId) {
+            return renderFormError(409, 'Ya existe una institución con ese nombre.');
+        }
+
+        await institution.update(data);
+        return res.redirect('/admin/instituciones?updated=1');
+    } catch (error) {
+        if (error.name === 'SequelizeUniqueConstraintError') {
+            try {
+                return await renderInstitutionManagement(req, res, {
+                    status: 409,
+                    error: 'Ya existe una institución con ese nombre.',
+                    editing: true,
+                    institutionId,
+                    formData: parseInstitutionInput(req.body, true).formData
+                });
+            } catch (renderError) {
+                console.error('Error mostrando edición de institución:', renderError);
+                return renderInstitutionError(res, 500, 'No se pudo procesar la solicitud');
+            }
+        }
+
+        if (error.name === 'SequelizeValidationError') {
+            try {
+                return await renderInstitutionManagement(req, res, {
+                    status: 400,
+                    error: error.errors.map((issue) => issue.message).join(' '),
+                    editing: true,
+                    institutionId,
+                    formData: parseInstitutionInput(req.body, true).formData
+                });
+            } catch (renderError) {
+                console.error('Error mostrando edición de institución:', renderError);
+                return renderInstitutionError(res, 500, 'No se pudo procesar la solicitud');
+            }
+        }
+
+        console.error('Error actualizando institución:', error);
+        return renderInstitutionError(res, 500, 'No se pudo actualizar la institución');
     }
 };
 
@@ -702,6 +819,13 @@ const assignFiscalRole = async (req, res) => {
 // Procesar creación de nuevo fiscal
 const processCreateFiscal = async (req, res) => {
     try {
+        if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+            return res.status(400).json({
+                success: false,
+                message: 'No se recibieron los datos del fiscal'
+            });
+        }
+
         const { 
             tipo,
             nombre,
@@ -983,6 +1107,8 @@ module.exports = {
     processCreateAdmin,
     showInstitutionManagement,
     processCreateInstitution,
+    showEditInstitution,
+    processUpdateInstitution,
     showCreateFiscal,
     showCreateFiscalGeneral,
     showCreateFiscalZona,

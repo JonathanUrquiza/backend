@@ -97,7 +97,7 @@ Para restablecer la contraseña de un superadmin activo sin recuperar la anterio
 
 Un superadmin también puede crear cuentas desde `/admin/administradores`; la pantalla permite los roles `admin`, `moderador` y `super_admin`.
 
-Los usuarios con rol `admin` o `super_admin` pueden crear instituciones desde `/admin/instituciones`. El formulario admite dirección, zona (1–15), tipo, contacto, capacidad, coordenadas y observaciones; el nombre debe ser único.
+Los usuarios con rol `admin` o `super_admin` pueden crear y editar instituciones desde `/admin/instituciones`. El formulario admite dirección, zona (1–15), tipo, contacto, capacidad, coordenadas, observaciones y estado; el nombre debe ser único.
 
 ## 🎯 Uso
 

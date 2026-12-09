@@ -40,15 +40,15 @@
     </header>
     <main>
         <h1>Gestión de instituciones</h1>
-        <p class="muted">Creá instituciones electorales y revisá las que ya están registradas.</p>
+        <p class="muted">Creá o editá instituciones electorales y revisá las que ya están registradas.</p>
 
         <% if (error) { %><div class="notice error" role="alert"><%= error %></div><% } %>
         <% if (success) { %><div class="notice success" role="status"><%= success %></div><% } %>
 
         <div class="layout">
             <section class="panel">
-                <h2>Nueva institución</h2>
-                <form method="POST" action="/admin/instituciones">
+                <h2><%= editing ? 'Editar institución' : 'Nueva institución' %></h2>
+                <form method="POST" action="<%= editing ? `/admin/instituciones/${institutionId}` : '/admin/instituciones' %>">
                     <div class="form-grid">
                         <div class="field full">
                             <label for="nombre">Nombre *</label>
@@ -95,12 +95,22 @@
                             <label for="longitud">Longitud</label>
                             <input id="longitud" name="longitud" type="number" min="-180" max="180" step="any" value="<%= formData.longitud || '' %>">
                         </div>
+                        <% if (editing) { %>
+                            <div class="field">
+                                <label for="activa">Estado</label>
+                                <select id="activa" name="activa" required>
+                                    <option value="true" <%= formData.activa === 'true' ? 'selected' : '' %>>Activa</option>
+                                    <option value="false" <%= formData.activa === 'false' ? 'selected' : '' %>>Inactiva</option>
+                                </select>
+                            </div>
+                        <% } %>
                         <div class="field full">
                             <label for="observaciones">Observaciones</label>
                             <textarea id="observaciones" name="observaciones"><%= formData.observaciones || '' %></textarea>
                         </div>
                     </div>
-                    <button type="submit">Crear institución</button>
+                    <button type="submit"><%= editing ? 'Guardar cambios' : 'Crear institución' %></button>
+                    <% if (editing) { %><a href="/admin/instituciones">Cancelar</a><% } %>
                 </form>
             </section>
 
@@ -112,7 +122,7 @@
                     <div class="table-wrap">
                         <table>
                             <thead>
-                                <tr><th>Nombre</th><th>Zona</th><th>Tipo</th><th>Dirección</th><th>Contacto</th></tr>
+                                <tr><th>Nombre</th><th>Zona</th><th>Tipo</th><th>Dirección</th><th>Contacto</th><th>Acciones</th></tr>
                             </thead>
                             <tbody>
                                 <% institutions.forEach((institution) => { %>
@@ -122,6 +132,7 @@
                                         <td><%= institution.tipo.replace('_', ' ') %></td>
                                         <td><%= institution.direccion %></td>
                                         <td><%= institution.telefono || institution.email || '—' %></td>
+                                        <td><a href="/admin/instituciones/<%= institution.id %>/editar">Editar</a></td>
                                     </tr>
                                 <% }); %>
                             </tbody>

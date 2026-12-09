@@ -11,6 +11,8 @@ const {
     processCreateAdmin,
     showInstitutionManagement,
     processCreateInstitution,
+    showEditInstitution,
+    processUpdateInstitution,
     showCreateFiscal,
     showCreateFiscalGeneral,
     showCreateFiscalZona,
@@ -43,6 +45,8 @@ router.get('/administradores', requireAdminAuth, requireAdminRole(['super_admin'
 router.post('/administradores', requireAdminAuth, requireAdminRole(['super_admin']), processCreateAdmin);
 router.get('/instituciones', requireAdminAuth, requireAdminRole(['super_admin', 'admin']), showInstitutionManagement);
 router.post('/instituciones', requireAdminAuth, requireAdminRole(['super_admin', 'admin']), processCreateInstitution);
+router.get('/instituciones/:id/editar', requireAdminAuth, requireAdminRole(['super_admin', 'admin']), showEditInstitution);
+router.post('/instituciones/:id', requireAdminAuth, requireAdminRole(['super_admin', 'admin']), processUpdateInstitution);
 
 // Rutas para gestión de fiscales
 router.get('/fiscales', requireAdminAuth, requireAdminRole(['super_admin', 'admin']), showFiscalManagement);

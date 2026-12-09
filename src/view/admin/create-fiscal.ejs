@@ -782,7 +782,8 @@
                 const formData = new FormData(this);
                 const response = await fetch('/admin/create-fiscal', {
                     method: 'POST',
-                    body: formData
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(Object.fromEntries(formData.entries()))
                 });
                 
                 const result = await response.json();
