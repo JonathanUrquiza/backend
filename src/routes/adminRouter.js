@@ -27,7 +27,7 @@ const {
 const {
     showFiscalManagement,
     assignRole,
-    changeInstitution,
+    assignInstitution,
     changePassword,
     deleteFiscal,
     getFiscalDetails
@@ -51,7 +51,7 @@ router.post('/instituciones/:id', requireAdminAuth, requireAdminRole(['super_adm
 // Rutas para gestión de fiscales
 router.get('/fiscales', requireAdminAuth, requireAdminRole(['super_admin', 'admin']), showFiscalManagement);
 router.post('/fiscales/assign-role', requireAdminAuth, requireAdminRole(['super_admin', 'admin']), assignRole);
-router.post('/fiscales/change-institution', requireAdminAuth, requireAdminRole(['super_admin', 'admin']), changeInstitution);
+router.post('/fiscales/change-institution', requireAdminAuth, requireAdminRole(['super_admin', 'admin']), assignInstitution);
 router.post('/fiscales/change-password', requireAdminAuth, requireAdminRole(['super_admin', 'admin']), changePassword);
 router.delete('/fiscales/delete', requireAdminAuth, requireAdminRole(['super_admin', 'admin']), deleteFiscal);
 router.get('/fiscales/:id', requireAdminAuth, requireAdminRole(['super_admin', 'admin']), getFiscalDetails);

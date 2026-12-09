@@ -280,7 +280,7 @@
 
                 if (result.success) {
                     showAlert('Login exitoso, redirigiendo...', 'success');
-                    setTimeout(() => window.location.href = '/', 1000);
+                    setTimeout(() => window.location.href = result.redirect || '/', 1000);
                 } else {
                     showAlert(result.message, 'error');
                 }

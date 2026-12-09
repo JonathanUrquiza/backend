@@ -1,5 +1,5 @@
 // Controlador administrativo para gestión de fiscales
-const { Fiscal } = require('../model/index');
+const { Fiscal, Institucion } = require('../model/index');
 const bcrypt = require('bcrypt');
 
 // Mostrar lista de todos los fiscales para administrar
@@ -14,7 +14,17 @@ const showFiscalManagement = async (req, res) => {
             order: [['tipo', 'DESC'], ['nombre', 'ASC']],
             limit,
             offset,
-            attributes: ['id', 'nombre', 'email', 'cel_num', 'direccion', 'zona', 'institucion', 'tipo']
+            attributes: ['id', 'nombre', 'email', 'cel_num', 'direccion', 'zona', 'institucion', 'institucion_id', 'tipo'],
+            include: [{
+                model: Institucion,
+                as: 'institucionData',
+                attributes: ['id', 'nombre', 'zona']
+            }],
+            distinct: true
+        });
+        const institutions = await Institucion.findAll({
+            attributes: ['id', 'nombre', 'zona'],
+            order: [['zona', 'ASC'], ['nombre', 'ASC']]
         });
         
         const totalPages = Math.ceil(count / limit);
@@ -40,6 +50,7 @@ const showFiscalManagement = async (req, res) => {
                 rol: req.session.adminRol
             },
             fiscales,
+            institutions,
             stats,
             pagination: {
                 currentPage: page,
@@ -148,6 +159,58 @@ const changeInstitution = async (req, res) => {
         res.status(500).json({
             success: false,
             message: 'Error interno del servidor'
+        });
+    }
+};
+
+const assignInstitution = async (req, res) => {
+    try {
+        const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+        const fiscalId = Number(body.fiscalId);
+        const institutionIdValue = body.institucionId;
+        const shouldUnassign = institutionIdValue === null || institutionIdValue === '';
+        const institutionId = shouldUnassign ? null : Number(institutionIdValue);
+
+        if (!Number.isSafeInteger(fiscalId) || fiscalId < 1 ||
+            (!shouldUnassign && (!Number.isSafeInteger(institutionId) || institutionId < 1))) {
+            return res.status(400).json({
+                success: false,
+                message: 'El fiscal y la institución seleccionados no son válidos'
+            });
+        }
+
+        const fiscal = await Fiscal.findByPk(fiscalId);
+        if (!fiscal) {
+            return res.status(404).json({
+                success: false,
+                message: 'Fiscal no encontrado'
+            });
+        }
+
+        const institution = shouldUnassign ? null : await Institucion.findByPk(institutionId);
+        if (!shouldUnassign && !institution) {
+            return res.status(404).json({
+                success: false,
+                message: 'Institución no encontrada'
+            });
+        }
+
+        await fiscal.update({
+            institucion_id: institution ? institution.id : null,
+            institucion: institution ? institution.nombre : null
+        });
+
+        const message = institution
+            ? `${fiscal.nombre} ahora está asignado a "${institution.nombre}"`
+            : `Se quitó la institución asignada a ${fiscal.nombre}`;
+        console.log(`🏢 Admin ${req.session.adminNombre}: ${message}`);
+
+        return res.json({ success: true, message });
+    } catch (error) {
+        console.error('Error asignando institución al fiscal:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'No se pudo asignar la institución'
         });
     }
 };
@@ -280,6 +343,7 @@ module.exports = {
     showFiscalManagement,
     assignRole,
     changeInstitution,
+    assignInstitution,
     changePassword,
     deleteFiscal,
     getFiscalDetails

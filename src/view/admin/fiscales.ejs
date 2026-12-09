@@ -451,13 +451,13 @@
                             </span>
                         </td>
                         <td><%= fiscal.zona || 'N/A' %></td>
-                        <td><%= fiscal.institucion || 'Sin Asignar' %></td>
+                        <td><%= fiscal.institucionData ? fiscal.institucionData.nombre : fiscal.institucion || 'Sin Asignar' %></td>
                         <td>
                             <div class="action-buttons">
                                 <button class="btn btn-role" onclick="showRoleModal(<%= fiscal.id %>, '<%= fiscal.nombre %>', '<%= fiscal.tipo %>')">
                                     🎭 Rol
                                 </button>
-                                <button class="btn btn-institution" onclick="showInstitutionModal(<%= fiscal.id %>, '<%= fiscal.nombre %>', '<%= fiscal.institucion %>')">
+                                <button class="btn btn-institution" onclick="showInstitutionModal(<%= fiscal.id %>, '<%= fiscal.nombre %>', '<%= fiscal.institucion_id || '' %>')">
                                     🏢 Institución
                                 </button>
                                 <button class="btn btn-password" onclick="showPasswordModal(<%= fiscal.id %>, '<%= fiscal.nombre %>')">
@@ -529,8 +529,13 @@
                     <input type="text" id="institutionModalFiscalName" class="form-input" readonly>
                 </div>
                 <div class="form-group">
-                    <label for="newInstitution" class="form-label">Nueva Institución:</label>
-                    <input type="text" id="newInstitution" class="form-input" placeholder="Nombre de la institución">
+                    <label for="newInstitutionId" class="form-label">Institución:</label>
+                    <select id="newInstitutionId" class="form-select">
+                        <option value="">Sin institución asignada</option>
+                        <% institutions.forEach((institution) => { %>
+                            <option value="<%= institution.id %>">Zona <%= institution.zona %> · <%= institution.nombre %></option>
+                        <% }); %>
+                    </select>
                 </div>
             </div>
             <div class="modal-actions">
@@ -600,7 +605,7 @@
         function showInstitutionModal(fiscalId, fiscalName, currentInstitution) {
             currentFiscalId = fiscalId;
             document.getElementById('institutionModalFiscalName').value = fiscalName;
-            document.getElementById('newInstitution').value = currentInstitution || '';
+            document.getElementById('newInstitutionId').value = currentInstitution || '';
             document.getElementById('institutionModal').style.display = 'block';
         }
 
@@ -652,12 +657,7 @@
         }
 
         async function updateInstitution() {
-            const newInstitution = document.getElementById('newInstitution').value.trim();
-            
-            if (!newInstitution) {
-                alert('Por favor ingresa una institución');
-                return;
-            }
+            const institutionId = document.getElementById('newInstitutionId').value;
             
             try {
                 const response = await fetch('/admin/fiscales/change-institution', {
@@ -665,7 +665,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         fiscalId: currentFiscalId,
-                        nuevaInstitucion: newInstitution
+                        institucionId: institutionId || null
                     })
                 });
                 

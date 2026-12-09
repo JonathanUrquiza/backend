@@ -39,7 +39,7 @@ const processLogin = async (req, res) => {
         const { email, password } = req.body;
 
         console.log('\n═══════════════════════════════════════════════════════');
-        console.log('🔐 INTENTO DE LOGIN - FISCAL REGULAR');
+        console.log('🔐 INTENTO DE LOGIN - FISCAL');
         console.log('═══════════════════════════════════════════════════════');
         console.log(`⏰ Timestamp: ${timestamp}`);
         console.log(`📧 Email: ${email || 'NO PROPORCIONADO'}`);
@@ -98,10 +98,47 @@ const processLogin = async (req, res) => {
 
         console.log(`✅ Credenciales: VÁLIDAS`);
 
-        // Crear sesión simple
-        req.session.fiscalId = fiscal.id;
-        req.session.fiscalEmail = fiscal.email;
-        req.session.fiscalNombre = fiscal.nombre;
+        const tipoFiscal = fiscal.tipo || 'fiscal';
+        const redirectByType = {
+            fiscal: '/fiscal/dashboard',
+            fiscal_general: '/fiscal-general/dashboard',
+            fiscal_zona: '/fiscal-zona/dashboard'
+        };
+        const redirect = redirectByType[tipoFiscal];
+
+        if (!redirect) {
+            return res.status(403).json({
+                success: false,
+                message: 'El tipo de cuenta fiscal no es válido'
+            });
+        }
+
+        [
+            'fiscalId', 'fiscalEmail', 'fiscalNombre',
+            'fiscalGeneralId', 'fiscalGeneralEmail', 'fiscalGeneralNombre',
+            'fiscalGeneralTipo', 'fiscalGeneralZona', 'fiscalGeneralInstitucion',
+            'fiscalZonaId', 'fiscalZonaEmail', 'fiscalZonaNombre',
+            'fiscalZonaTipo', 'fiscalZonaZona'
+        ].forEach((key) => delete req.session[key]);
+
+        if (tipoFiscal === 'fiscal_general') {
+            req.session.fiscalGeneralId = fiscal.id;
+            req.session.fiscalGeneralEmail = fiscal.email;
+            req.session.fiscalGeneralNombre = fiscal.nombre;
+            req.session.fiscalGeneralTipo = tipoFiscal;
+            req.session.fiscalGeneralZona = fiscal.zona;
+            req.session.fiscalGeneralInstitucion = fiscal.institucion;
+        } else if (tipoFiscal === 'fiscal_zona') {
+            req.session.fiscalZonaId = fiscal.id;
+            req.session.fiscalZonaEmail = fiscal.email;
+            req.session.fiscalZonaNombre = fiscal.nombre;
+            req.session.fiscalZonaTipo = tipoFiscal;
+            req.session.fiscalZonaZona = fiscal.zona;
+        } else {
+            req.session.fiscalId = fiscal.id;
+            req.session.fiscalEmail = fiscal.email;
+            req.session.fiscalNombre = fiscal.nombre;
+        }
 
         // Guardar la sesión antes de enviar la respuesta
         req.session.save((err) => {
@@ -113,19 +150,19 @@ const processLogin = async (req, res) => {
                 });
             }
 
-            console.log('✅ LOGIN EXITOSO - FISCAL REGULAR');
+            console.log(`✅ LOGIN EXITOSO - ${tipoFiscal.toUpperCase()}`);
             console.log(`👤 Nombre: ${fiscal.nombre}`);
             console.log(`📧 Email: ${fiscal.email}`);
             console.log(`🏛️ Institución: ${fiscal.institucion || 'Sin asignar'}`);
             console.log(`📍 Zona: ${fiscal.zona || 'Sin asignar'}`);
             console.log(`🆔 ID: ${fiscal.id}`);
-            console.log(`📋 Tipo: ${fiscal.tipo || 'fiscal'}`);
+            console.log(`📋 Tipo: ${tipoFiscal}`);
             console.log(`💾 Sesión guardada correctamente\n`);
 
             res.json({
                 success: true,
                 message: 'Login exitoso',
-                redirect: '/fiscal/dashboard'
+                redirect
             });
         });
 

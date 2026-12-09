@@ -10,7 +10,7 @@ const showFiscalDashboard = async (req, res) => {
         
         // Obtener datos completos del fiscal regular con información de institución
         const fiscal = await Fiscal.findByPk(fiscalId, {
-            attributes: ['id', 'nombre', 'email', 'zona', 'direccion', 'cel_num', 'fiscal_general_asignado'],
+            attributes: ['id', 'nombre', 'email', 'zona', 'direccion', 'cel_num', 'institucion', 'fiscal_general_asignado'],
             include: [
                 {
                     model: Institucion,
@@ -23,6 +23,18 @@ const showFiscalDashboard = async (req, res) => {
         if (!fiscal) {
             return res.redirect('/login');
         }
+
+        const assignedInstitution = fiscal.institucionData
+            ? {
+                nombre: fiscal.institucionData.nombre,
+                direccion: fiscal.institucionData.direccion,
+                zona: fiscal.institucionData.zona,
+                telefono: fiscal.institucionData.telefono,
+                email: fiscal.institucionData.email
+            }
+            : fiscal.institucion
+                ? { nombre: fiscal.institucion, direccion: null, zona: null, telefono: null, email: null }
+                : null;
 
         // Obtener fiscal general asignado si existe
         let fiscalGeneral = null;
@@ -84,13 +96,7 @@ const showFiscalDashboard = async (req, res) => {
                 direccion: fiscal.direccion,
                 cel_num: fiscal.cel_num
             },
-            institucion: fiscal.institucionData ? {
-                nombre: fiscal.institucionData.nombre,
-                direccion: fiscal.institucionData.direccion,
-                zona: fiscal.institucionData.zona,
-                telefono: fiscal.institucionData.telefono,
-                email: fiscal.institucionData.email
-            } : null,
+            institucion: assignedInstitution,
             fiscalGeneral,
             stats: {
                 totalPhotos,

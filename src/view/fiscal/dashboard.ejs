@@ -386,14 +386,18 @@
                     <div class="info-label">Nombre de la Institución</div>
                     <div class="info-value"><%= institucion.nombre %></div>
                 </div>
+                <% if (institucion.direccion) { %>
                 <div class="info-item">
                     <div class="info-label">Dirección de la Institución</div>
                     <div class="info-value"><%= institucion.direccion %></div>
                 </div>
+                <% } %>
+                <% if (institucion.zona) { %>
                 <div class="info-item">
                     <div class="info-label">Zona de la Institución</div>
                     <div class="info-value">Zona <%= institucion.zona %></div>
                 </div>
+                <% } %>
                 <% if (institucion.telefono) { %>
                 <div class="info-item">
                     <div class="info-label">Teléfono</div>
